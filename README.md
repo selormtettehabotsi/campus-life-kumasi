@@ -3,7 +3,7 @@
 A work-in-progress campus life game. Play it in a browser:
 https://selormtettehabotsi.github.io/campus-life-kumasi/
 
-Tap to walk, double-tap to run, pinch or scroll to zoom. Tap doors, beds, lockers and shops to use them.
+Tap to walk, or use WASD (Shift runs) or the on-screen joystick. Drag to look around. V or the View button changes the camera view. E, or a tap, uses doors, beds, lockers and shops.
 
 This repository holds only the built game.
 
