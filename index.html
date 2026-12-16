@@ -90,7 +90,32 @@ body {
 	z-index: 1;
 }
 		</style>
-		
+		<script>
+// Faster first start: Godot compiles every material's shader with all its features, then compiles the
+// one it draws with. Area lights (which the game has none of) are three quarters of that time, and the
+// full version is never drawn: both are cut short here. A first visit took 65 s without this.
+(() => {
+  const gl = WebGL2RenderingContext.prototype, shaderSource = gl.shaderSource;
+  gl.shaderSource = function (shader, source) {
+    const version = '#version 300 es\n';
+    if (source.startsWith(version) && source.includes('DISABLE_LIGHT_AREA')) {
+      const drawn = source.includes('#define DISABLE_LIGHT_AREA\n');
+      const off = drawn ? [] : ['AREA', 'OMNI', 'SPOT'].map((light) => `#define DISABLE_LIGHT_${light}\n`);
+      source = version + off.join('') + source.slice(version.length);
+    }
+    shaderSource.call(this, shader, source);
+  };
+
+  // The page stands still while that happens: say so. The game takes this away (game_world.gd).
+  addEventListener('DOMContentLoaded', () => {
+    const note = document.createElement('div');
+    note.id = 'getting-ready';
+    note.textContent = 'Getting the campus ready. The first visit takes a little longer.';
+    note.style.cssText = 'position:fixed;left:0;right:0;bottom:12%;text-align:center;z-index:9;font:18px sans-serif;color:#fff';
+    document.body.append(note);
+  });
+})();
+</script>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -109,7 +134,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1975948,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4314092,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
