@@ -90,7 +90,10 @@ body {
 	z-index: 1;
 }
 		</style>
-		<script>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+<script>
 // Faster first start: Godot compiles every material's shader with all its features, then compiles the
 // one it draws with. Area lights (which the game has none of) are three quarters of that time, and the
 // full version is never drawn: both are cut short here. A first visit took 65 s without this.
@@ -115,7 +118,63 @@ body {
     document.body.append(note);
   });
 })();
+
+// Installing on a phone or computer: the browser says when it can, the button asks it to. An iPhone
+// only lets people do it themselves, so there the button says how.
+(() => {
+  let ask = null;
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+  const offer = () => {
+    if (installed || document.getElementById('install-app')) return;
+    const button = document.createElement('button');
+    button.id = 'install-app';
+    button.textContent = 'Install the game';
+    button.onclick = async () => {
+      if (ask) { ask.prompt(); await ask.userChoice; ask = null; button.remove(); }
+      else if (button.dataset.told) button.remove();
+      else { button.dataset.told = 1; button.textContent = 'Tap Share, then "Add to Home Screen"'; }
+    };
+    document.body.append(button);
+    setTimeout(() => button.remove(), 30000); // not in the way for good
+  };
+  addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); ask = event; offer(); });
+  addEventListener('appinstalled', () => document.getElementById('install-app')?.remove());
+  addEventListener('DOMContentLoaded', () => {
+    if (apple) offer();
+    const turn = document.createElement('div');
+    turn.id = 'turn-phone';
+    turn.textContent = 'Turn your phone sideways to play';
+    document.body.append(turn);
+  });
+
+  // A new version of the game: Godot's service worker keeps serving the old one until it is told to go.
+  // Done only while the game is still loading, so nobody is thrown out in the middle of playing.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then((registration) => {
+      if (!registration) return;
+      const loading = () => document.getElementById('getting-ready');
+      const take = (worker) => worker && loading() && worker.postMessage('update');
+      take(registration.waiting);
+      registration.addEventListener('updatefound', () => {
+        const fresh = registration.installing;
+        fresh?.addEventListener('statechange', () => fresh.state === 'installed' && navigator.serviceWorker.controller && take(fresh));
+      });
+      registration.update().catch(() => {});
+    });
+    // Once the game runs, keep all of it for playing without a connection (tools/finish_web_export.py).
+    addEventListener('campus-ready', () => navigator.serviceWorker.ready.then((r) => r.active.postMessage('keep')));
+  }
+})();
 </script>
+<style>
+#install-app { position: fixed; left: 50%; top: 12%; transform: translateX(-50%); z-index: 10; padding: 12px 20px;
+  font: 600 17px sans-serif; color: #1F2A44; background: #F2B33D; border: 0; border-radius: 12px; cursor: pointer; }
+#turn-phone { display: none; position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; font: 600 22px sans-serif; color: #fff; background: #1F2A44; }
+@media (orientation: portrait) and (pointer: coarse) { #turn-phone { display: flex; } }
+html, body { overscroll-behavior: none; touch-action: none; }
+</style>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -134,7 +193,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4316348,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4081132,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
