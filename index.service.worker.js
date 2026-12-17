@@ -122,6 +122,9 @@ self.addEventListener(
 					}
 				}
 				let cached = await cache.match(event.request);
+				if (cached == null && isNavigate && url.split('?')[0] === self.registration.scope) {
+					cached = await cache.match('index.html'); // the plain link, without a file name
+				}
 				if (cached != null) {
 					if (ENSURE_CROSSORIGIN_ISOLATION_HEADERS) {
 						cached = ensureCrossOriginIsolationHeaders(cached);
